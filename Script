@@ -1,0 +1,46 @@
+
+local Players = game:GetService("Players")
+local localPlayer = Players.LocalPlayer
+
+local function addFriendTag(player)
+    if player == localPlayer then return end
+
+    local function setup(character)
+        local humanoid = character:WaitForChild("Humanoid")
+
+        local success, isFriend = pcall(function()
+            return localPlayer:IsFriendsWith(player.UserId)
+        end)
+
+        if not success or not isFriend then return end
+
+        local billboard = Instance.new("BillboardGui")
+        billboard.Name = "FriendTag"
+        billboard.Size = UDim2.new(0, 120, 0, 35)
+        billboard.StudsOffset = Vector3.new(0, 3, 0)
+        billboard.AlwaysOnTop = true
+        billboard.Parent = character:WaitForChild("Head")
+
+        local label = Instance.new("TextLabel")
+        label.Size = UDim2.new(1, 0, 1, 0)
+        label.BackgroundTransparency = 1
+        label.Text = "FRIEND"
+        label.TextColor3 = Color3.fromRGB(0, 255, 0)
+        label.TextStrokeTransparency = 0
+        label.TextScaled = true
+        label.Font = Enum.Font.GothamBold
+        label.Parent = billboard
+    end
+
+    if player.Character then
+        setup(player.Character)
+    end
+
+    player.CharacterAdded:Connect(setup)
+end
+
+for _, player in ipairs(Players:GetPlayers()) do
+    addFriendTag(player)
+end
+
+Players.PlayerAdded:Connect(addFriendTag)
