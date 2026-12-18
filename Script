@@ -1,35 +1,63 @@
-
 local Players = game:GetService("Players")
-local localPlayer = Players.LocalPlayer
+local StarterGui = game:GetService("StarterGui")
+local LocalPlayer = Players.LocalPlayer
 
-local function addFriendTag(player)
-    if player == localPlayer then return end
+local function getBlocked()
+    local success, result = pcall(function()
+        return StarterGui:GetCore("GetBlockedUserIds")
+    end)
+
+    local blocked = {}
+
+    if success and result then
+        for _, id in ipairs(result) do
+            blocked[tonumber(id)] = true
+        end
+    end
+
+    return blocked
+end
+
+local function checkPlayer(player)
+    if player == LocalPlayer then return end
 
     local function setup(character)
-        local humanoid = character:WaitForChild("Humanoid")
+        local head = character:WaitForChild("Head", 10)
+        if not head then return end
 
-        local success, isFriend = pcall(function()
-            return localPlayer:IsFriendsWith(player.UserId)
-        end)
+        local blocked = getBlocked()
+        local isBlocked = blocked[player.UserId]
 
-        if not success or not isFriend then return end
+        local isFriend = false
 
-        local billboard = Instance.new("BillboardGui")
-        billboard.Name = "FriendTag"
-        billboard.Size = UDim2.new(0, 120, 0, 35)
-        billboard.StudsOffset = Vector3.new(0, 3, 0)
-        billboard.AlwaysOnTop = true
-        billboard.Parent = character:WaitForChild("Head")
+        if not isBlocked then
+            pcall(function()
+                isFriend = LocalPlayer:IsFriendsWith(player.UserId)
+            end)
+        end
+
+        if not isBlocked and not isFriend then return end
+
+        local old = head:FindFirstChild("FriendTag")
+        if old then old:Destroy() end
+
+        local gui = Instance.new("BillboardGui")
+        gui.Name = "FriendTag"
+        gui.Size = UDim2.new(0, 120, 0, 30)
+        gui.StudsOffset = Vector3.new(0, 3, 0)
+        gui.AlwaysOnTop = true
+        gui.Parent = head
 
         local label = Instance.new("TextLabel")
-        label.Size = UDim2.new(1, 0, 1, 0)
+        label.Size = UDim2.fromScale(1, 1)
         label.BackgroundTransparency = 1
-        label.Text = "FRIEND"
-        label.TextColor3 = Color3.fromRGB(0, 255, 0)
-        label.TextStrokeTransparency = 0
+        label.Text = isBlocked and "BLOCKED" or "FRIEND"
+        label.TextColor3 = isBlocked
+            and Color3.fromRGB(255, 0, 0)
+            or Color3.fromRGB(0, 255, 0)
         label.TextScaled = true
         label.Font = Enum.Font.GothamBold
-        label.Parent = billboard
+        label.Parent = gui
     end
 
     if player.Character then
@@ -40,7 +68,7 @@ local function addFriendTag(player)
 end
 
 for _, player in ipairs(Players:GetPlayers()) do
-    addFriendTag(player)
+    checkPlayer(player)
 end
 
-Players.PlayerAdded:Connect(addFriendTag)
+Players.PlayerAdded:Connect(checkPlayer)
